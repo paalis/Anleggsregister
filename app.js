@@ -19,8 +19,10 @@ const CAT_COLORS = {
   'Annet':         'var(--cat-default)',
 };
 
+// Planlagt er ennå ikke i gang og skal ikke rope; Pågår er det aktive
+// og får aksentfargen.
 const PROSJEKT_STATUS_COLORS = {
-  'Planlagt': 'var(--accent2)',
+  'Planlagt': 'var(--muted)',
   'Pågår':    'var(--accent)',
   'Fullført': 'var(--ok)',
   'Avlyst':   'var(--danger)',
@@ -308,7 +310,7 @@ async function render() {
       noR.style.display = 'none';
       tbody.innerHTML = rows.map(r => `
         <tr onclick="openItemModal(${r.id}, 'tab-enheter')">
-          <td data-label="Kategori"><span class="cat-badge" style="color:${catColor(r.kategori)};border-color:${catColor(r.kategori)}22;background:${catColor(r.kategori)}11">${r.kategori}</span></td>
+          <td data-label="Kategori"><span class="cat-merke"><span class="cat-prikk" style="background:${catColor(r.kategori)}"></span>${r.kategori}</span></td>
           <td data-label="Merke">${r.merke || '—'}</td>
           <td data-label="Modell">${r.vare || '—'}</td>
           <td data-label="Ant."><span class="qty-badge">${r.kvantitet}</span></td>
@@ -496,7 +498,7 @@ async function renderItemEnheter() {
       const t = enhetTilstand(e, bookinger);
       return `
       <div class="inline-logg-item">
-        <span class="inline-logg-date" style="font-family:'Syne',sans-serif;font-weight:700;color:var(--accent2)">${e.asset_id || '#' + e.enhet_nr}</span>
+        <span class="inline-logg-date" style="font-family:'IBM Plex Mono',monospace;font-weight:500;color:var(--accent)">${e.asset_id || '#' + e.enhet_nr}</span>
         <span class="inline-logg-text">
           ${statusDot(t.status)}
           ${e.lokasjon    ? `<span style="color:var(--muted);margin-left:10px">📍 ${e.lokasjon}</span>` : ''}
@@ -1221,8 +1223,8 @@ async function renderPakkliste() {
     return `${overskrift}<div class="pakk-rad${l.pakketInn ? ' pakk-ferdig' : ''}">
       <span class="pakk-id">${enhet?.asset_id || '#' + (enhet?.enhet_nr ?? '?')}</span>
       <span class="pakk-navn">${fullNavn(item)}${l.kommentar ? `<span class="pakk-kommentar"> — ${l.kommentar}</span>` : ''}</span>
-      <button class="pakk-boks${l.pakketUt  ? ' av' : ''}" onclick="togglePakket(${l.id},'ut')"  title="${l.pakketUt  ? 'Pakket ut ' + kortDato(l.pakketUt.split('T')[0])  : 'Kryss ut'}">UT</button>
-      <button class="pakk-boks${l.pakketInn ? ' av' : ''}" onclick="togglePakket(${l.id},'inn')" title="${l.pakketInn ? 'Pakket inn ' + kortDato(l.pakketInn.split('T')[0]) : 'Kryss inn'}">INN</button>
+      <button class="pakk-boks${l.pakketUt  ? ' av' : ''}" onclick="togglePakket(${l.id},'ut')"  title="${l.pakketUt  ? 'Pakket ut ' + kortDato(l.pakketUt.split('T')[0])  : 'Kryss ut'}">Ut</button>
+      <button class="pakk-boks${l.pakketInn ? ' av' : ''}" onclick="togglePakket(${l.id},'inn')" title="${l.pakketInn ? 'Pakket inn ' + kortDato(l.pakketInn.split('T')[0]) : 'Kryss inn'}">Inn</button>
     </div>`;
   }).join('');
 }

@@ -7,7 +7,7 @@
 
 <!-- PWA / iOS "Legg til på Hjem-skjerm" -->
 <link rel="manifest" href="manifest.json">
-<meta name="theme-color" content="#0d0f14">
+<meta name="theme-color" content="#0f1217">
 <link rel="apple-touch-icon" href="apple-touch-icon.png">
 <link rel="icon" type="image/png" sizes="32x32" href="favicon-32.png">
 <meta name="apple-mobile-web-app-capable" content="yes">
@@ -20,19 +20,41 @@
 <script defer src="https://cdnjs.cloudflare.com/ajax/libs/html5-qrcode/2.3.8/html5-qrcode.min.js"></script>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link href="https://fonts.googleapis.com/css2?family=DM+Mono:wght@400;500&family=Syne:wght@400;600;700;800&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500;600&family=IBM+Plex+Sans:wght@400;450;500;600&family=Syne:wght@600;700;800&display=swap" rel="stylesheet">
 <style>
   :root {
-    --bg: #0d0f14; --surface: #141720; --surface2: #1c2030; --border: #252b3d;
-    --accent: #e8ff47; --accent2: #47b8ff; --text: #e8eaf0; --muted: #6b7290;
-    --danger: #ff5c5c; --ok: #4dff9e; --service: #ffb347; --utgatt: #ff5c5c; --utlaan: #c084fc; --reservert: #ffb347;
-    --cat-sub: #a78bfa; --cat-topper: #60a5fa; --cat-monitor: #34d399;
-    --cat-lydmixer: #f472b6; --cat-lysmixer: #fbbf24; --cat-stagerack: #fb923c;
-    --cat-mikrofon: #38bdf8; --cat-di: #a3e635; --cat-stativ: #e879f9; --cat-default: #94a3b8;
+    /* Flater. Bakgrunnen er løftet litt fra nær-svart, og skillelinjene
+       er delt i to: --border rundt flater, --line inne i lister, der en
+       full kantlinje per rad ble for mye strek. */
+    --bg: #0f1217; --surface: #161a21; --surface2: #1d222b;
+    --border: #262c37; --line: #1b2028;
+
+    /* Tekst. Ned fra #e8eaf0: 16:1 mot bakgrunnen er mer kontrast enn
+       lesbarheten trenger, og det er det som gjør flaten hard. */
+    --text: #d7dbe3; --muted: #828b9e;
+
+    /* To aksenter med hver sin jobb: blått er hentet fra ringen i
+       logoen og viser hvor du er (aktiv fane, fokus, markering), gult
+       er reservert for handlingen som utfører noe. */
+    --accent: #47b8ff; --handling: #e8ff47;
+
+    /* Status. Fire kulører som hver betyr noe: ledig, venter, ute, feil. */
+    --ok: #5ec98a; --service: #dfa94e; --reservert: #dfa94e;
+    --utlaan: #47b8ff; --danger: #e06a6a; --utgatt: #e06a6a;
+
+    /* Kategorier på én kjølig skala fra turkis til fiolett, med samme
+       lyshet og metning hele veien. Fargen leses da som en skala å
+       navigere i, ikke ti urelaterte signaler. */
+    --cat-lysmixer: #4ec5b5; --cat-lydmixer: #4cbfcb;
+    --cat-mikrofon: #52b7dd; --cat-monitor: #63aee8; --cat-sub: #7aa4ec;
+    --cat-topper: #8f9bea; --cat-stagerack: #a293e3; --cat-di: #b38cd8;
+    --cat-stativ: #c186ca; --cat-default: #8792a6;
   }
   * { box-sizing: border-box; margin: 0; padding: 0; }
   body {
-    background: var(--bg); color: var(--text); font-family: 'DM Mono', monospace;
+    background: var(--bg); color: var(--text);
+    font-family: 'IBM Plex Sans', system-ui, sans-serif;
+    font-variant-numeric: tabular-nums;
     min-height: 100vh; min-height: 100dvh;
     padding-left: env(safe-area-inset-left); padding-right: env(safe-area-inset-right);
     padding-bottom: env(safe-area-inset-bottom);
@@ -40,14 +62,17 @@
 
   header { border-bottom: 1px solid var(--border); padding: calc(28px + env(safe-area-inset-top)) 40px 24px; display: flex; align-items: flex-end; justify-content: space-between; gap: 20px; }
   .logo-block svg.site-logo { height: 50px; width: auto; display: block; }
-  .logo-block p { font-size: 0.72rem; color: var(--muted); letter-spacing: 0.12em; text-transform: uppercase; margin-top: 6px; }
+  .logo-block p { font-size: 0.76rem; color: var(--muted); margin-top: 6px; }
   .header-stats { display: flex; gap: 32px; }
   .stat { text-align: right; }
-  .stat-num { font-family: 'Syne', sans-serif; font-weight: 700; font-size: 1.6rem; color: var(--accent); line-height: 1; }
-  .stat-label { font-size: 0.68rem; color: var(--muted); text-transform: uppercase; letter-spacing: 0.1em; margin-top: 2px; }
+  /* Tallene er data, ikke pynt. Syne har egenartede siffer der 0 leses
+     som O — de hører hjemme i mono, som også gir like brede tall. */
+  .stat-num { font-family: 'IBM Plex Mono', monospace; font-weight: 600; font-size: 1.55rem; color: var(--text); line-height: 1; letter-spacing: -0.02em; }
+  .stat-num.fremhevet { color: var(--accent); }
+  .stat-label { font-size: 0.76rem; color: var(--muted); margin-top: 4px; }
 
   .nav-tabs { display: flex; border-bottom: 1px solid var(--border); background: var(--surface); padding: 0 40px; position: relative; }
-  .nav-tab { font-family: 'Syne', sans-serif; font-size: 0.75rem; font-weight: 600; letter-spacing: 0.08em; text-transform: uppercase; padding: 14px 20px; cursor: pointer; border: none; background: none; color: var(--muted); border-bottom: 2px solid transparent; transition: all 0.15s; margin-bottom: -1px; }
+  .nav-tab { font-size: 0.88rem; font-weight: 500; padding: 14px 18px; cursor: pointer; border: none; background: none; color: var(--muted); border-bottom: 2px solid transparent; transition: all 0.15s; margin-bottom: -1px; }
   .nav-tab:hover { color: var(--text); }
   .nav-tab.active { color: var(--accent); border-bottom-color: var(--accent); }
   .nav-mobile-toggle { display: none; }
@@ -59,22 +84,28 @@
   .toolbar { padding: 20px 40px; display: flex; gap: 12px; align-items: center; flex-wrap: wrap; border-bottom: 1px solid var(--border); background: var(--surface); }
   .search-wrap { position: relative; flex: 1; min-width: 200px; }
   .search-wrap svg { position: absolute; left: 14px; top: 50%; transform: translateY(-50%); opacity: 0.4; }
-  input[type="text"], input[type="number"], input[type="date"] { background: var(--bg); border: 1px solid var(--border); color: var(--text); font-family: 'DM Mono', monospace; font-size: 0.85rem; padding: 10px 12px; border-radius: 6px; outline: none; transition: border-color 0.15s; }
+  input[type="text"], input[type="number"], input[type="date"] { background: var(--bg); border: 1px solid var(--border); color: var(--text); font-family: inherit; font-size: 0.88rem; padding: 10px 12px; border-radius: 7px; outline: none; transition: border-color 0.15s; }
   input[type="text"] { width: 100%; padding: 10px 14px 10px 40px; }
   input[type="text"]:focus, input[type="number"]:focus, input[type="date"]:focus { border-color: var(--accent); }
-  select { background: var(--bg); border: 1px solid var(--border); color: var(--text); font-family: 'DM Mono', monospace; font-size: 0.82rem; padding: 10px 14px; border-radius: 6px; outline: none; cursor: pointer; transition: border-color 0.15s; }
+  select { background: var(--bg); border: 1px solid var(--border); color: var(--text); font-family: inherit; font-size: 0.86rem; padding: 10px 14px; border-radius: 7px; outline: none; cursor: pointer; transition: border-color 0.15s; }
   select:focus { border-color: var(--accent); }
   .mobile-sort-select { display: none; }
-  textarea { background: var(--bg); border: 1px solid var(--border); color: var(--text); font-family: 'DM Mono', monospace; font-size: 0.85rem; padding: 10px 12px; border-radius: 6px; outline: none; transition: border-color 0.15s; resize: vertical; width: 100%; }
+  textarea { background: var(--bg); border: 1px solid var(--border); color: var(--text); font-family: inherit; font-size: 0.88rem; padding: 10px 12px; border-radius: 7px; outline: none; transition: border-color 0.15s; resize: vertical; width: 100%; }
   textarea:focus { border-color: var(--accent); }
 
-  .btn { font-family: 'Syne', sans-serif; font-size: 0.78rem; font-weight: 700; letter-spacing: 0.08em; text-transform: uppercase; padding: 10px 18px; border-radius: 6px; border: none; cursor: pointer; transition: all 0.15s; }
-  .btn-accent { background: var(--accent); color: #0d0f14; }
-  .btn-accent:hover { background: #d4eb2c; }
+  .btn { font-family: inherit; font-size: 0.86rem; font-weight: 500; padding: 10px 16px; border-radius: 7px; border: none; cursor: pointer; transition: all 0.15s; }
+  /* Gult er reservert for handlingen som utfører noe. Alt annet som
+     markerer tilstand eller valg bruker blått. */
+  .btn-accent { background: var(--handling); color: #11140c; font-weight: 600; }
+  .btn-accent:hover { background: #f1ff6e; }
   .btn-ghost { background: transparent; border: 1px solid var(--border); color: var(--muted); }
   .btn-ghost:hover { border-color: var(--accent); color: var(--accent); }
+  /* Framtredende, men i den blå familien: et verktøy man slår på, ikke
+     en handling som lagrer noe. Gult er forbeholdt det siste. */
+  .btn-blaa { background: var(--accent); color: #07121c; font-weight: 600; }
+  .btn-blaa:hover { background: #6cc6ff; }
   .btn-purple { background: transparent; border: 1px solid var(--utlaan); color: var(--utlaan); }
-  .btn-purple:hover { background: var(--utlaan); color: #0d0f14; }
+  .btn-purple:hover { background: var(--utlaan); color: #0f1217; }
   .btn-danger { background: transparent; border: 1px solid var(--danger); color: var(--danger); margin-right: auto; }
   .btn-danger:hover { background: var(--danger); color: #fff; }
 
@@ -83,23 +114,27 @@
 
   .table-wrap { padding: 28px 40px; overflow-x: auto; }
   table { width: 100%; border-collapse: collapse; font-size: 0.83rem; }
-  thead th { font-family: 'Syne', sans-serif; font-weight: 600; font-size: 0.7rem; letter-spacing: 0.12em; text-transform: uppercase; color: var(--muted); text-align: left; padding: 10px 14px; border-bottom: 1px solid var(--border); white-space: nowrap; cursor: pointer; user-select: none; }
+  thead th { font-weight: 500; font-size: 0.8rem; color: var(--muted); text-align: left; padding: 9px 14px; border-bottom: 1px solid var(--border); white-space: nowrap; cursor: pointer; user-select: none; }
   thead th:hover { color: var(--accent); }
   thead th.sort-asc::after { content: ' ↑'; color: var(--accent); }
   thead th.sort-desc::after { content: ' ↓'; color: var(--accent); }
-  tbody tr { border-bottom: 1px solid var(--border); transition: background 0.1s; cursor: pointer; }
+  tbody tr { border-bottom: 1px solid var(--line); transition: background 0.1s; cursor: pointer; }
   tbody tr:hover { background: var(--surface); }
-  td { padding: 12px 14px; vertical-align: middle; }
-  .cat-badge { display: inline-block; padding: 2px 9px; border-radius: 100px; font-size: 0.7rem; font-weight: 500; letter-spacing: 0.05em; border: 1px solid; }
-  .status-dot { display: inline-flex; align-items: center; gap: 6px; font-size: 0.75rem; }
+  td { padding: 13px 14px; vertical-align: middle; }
+  /* Pille er forbeholdt status. Kategori er en egenskap, ikke en
+     tilstand, så den får en prikk fra kategoriskalaen og ren tekst. */
+  .cat-merke { display: inline-flex; align-items: center; gap: 8px; }
+  .cat-prikk { width: 9px; height: 9px; border-radius: 3px; flex-shrink: 0; }
+  .cat-badge { display: inline-block; padding: 3px 10px; border-radius: 100px; font-size: 0.76rem; font-weight: 500; border: 1px solid; }
+  .status-dot { display: inline-flex; align-items: center; gap: 7px; font-size: 0.82rem; }
   .dot { width: 7px; height: 7px; border-radius: 50%; flex-shrink: 0; }
-  .dot-ok { background: var(--ok); box-shadow: 0 0 6px var(--ok); }
-  .dot-service { background: var(--danger); box-shadow: 0 0 6px var(--danger); }
-  .dot-utgatt { background: var(--utgatt); box-shadow: 0 0 6px var(--utgatt); }
-  .dot-utlaan { background: var(--utlaan); box-shadow: 0 0 6px var(--utlaan); }
-  .dot-reservert { background: var(--reservert); box-shadow: 0 0 6px var(--reservert); }
-  .qty-badge { font-family: 'Syne', sans-serif; font-weight: 700; font-size: 0.95rem; color: var(--accent2); }
-  .no-results { text-align: center; padding: 60px 20px; color: var(--muted); font-size: 0.85rem; }
+  .dot-ok { background: var(--ok); }
+  .dot-service { background: var(--service); }
+  .dot-utgatt { background: var(--utgatt); }
+  .dot-utlaan { background: var(--utlaan); }
+  .dot-reservert { background: var(--reservert); }
+  .qty-badge { font-family: 'IBM Plex Mono', monospace; font-weight: 500; font-size: 0.9rem; }
+  .no-results { text-align: center; padding: 60px 20px; color: var(--muted); font-size: 0.9rem; }
 
   .utlaan-grid { padding: 28px 40px; display: grid; grid-template-columns: repeat(auto-fill, minmax(300px, 1fr)); gap: 16px; }
   .utlaan-card { background: var(--surface); border: 1px solid var(--border); border-radius: 10px; padding: 18px; transition: border-color 0.15s; }
@@ -120,7 +155,7 @@
   .logg-desc { font-size: 0.78rem; color: var(--muted); line-height: 1.5; }
   .logg-tag { display: inline-block; font-size: 0.65rem; padding: 2px 7px; border-radius: 100px; margin-right: 6px; border: 1px solid; }
   .logg-tag-service { color: var(--service); border-color: var(--service)44; background: var(--service)11; }
-  .logg-tag-rep { color: var(--accent2); border-color: var(--accent2)44; background: var(--accent2)11; }
+  .logg-tag-rep { color: var(--accent); border-color: var(--accent)44; background: var(--accent)11; }
   .logg-tag-notat { color: var(--muted); border-color: var(--border); }
   .logg-del-btn { background: none; border: none; color: var(--muted); cursor: pointer; font-size: 1rem; padding: 6px; border-radius: 6px; min-width: 36px; min-height: 36px; display: inline-flex; align-items: center; justify-content: center; }
   .logg-del-btn:hover { color: var(--danger); background: var(--danger)11; }
@@ -134,16 +169,16 @@
   .modal-close { background: none; border: none; color: var(--muted); font-size: 1.4rem; cursor: pointer; line-height: 1; transition: color 0.15s; width: 44px; height: 44px; display: inline-flex; align-items: center; justify-content: center; border-radius: 8px; margin: -10px -8px -10px 0; }
   .modal-close:hover { color: var(--text); }
   .modal-body { padding: 24px 28px; }
-  .item-modal-subtitle { font-family: 'Syne', sans-serif; font-size: 1.05rem; font-weight: 700; color: var(--accent2); margin-top: -6px; margin-bottom: 16px; }
+  .item-modal-subtitle { font-family: 'Syne', sans-serif; font-size: 1.05rem; font-weight: 700; color: var(--accent); margin-top: -6px; margin-bottom: 16px; }
   .modal-footer { padding: 16px 28px 24px; display: flex; justify-content: flex-end; gap: 10px; border-top: 1px solid var(--border); }
 
   .form-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; }
   .form-full { grid-column: 1 / -1; }
-  .form-group label { display: block; font-size: 0.68rem; text-transform: uppercase; letter-spacing: 0.1em; color: var(--muted); margin-bottom: 6px; }
+  .form-group label { display: block; font-size: 0.78rem; color: var(--muted); margin-bottom: 6px; }
   .form-group input, .form-group select, .form-group textarea { width: 100%; }
 
   .modal-tabs { display: flex; border-bottom: 1px solid var(--border); margin: 0 -28px; padding: 0 28px; }
-  .modal-tab { font-family: 'Syne', sans-serif; font-size: 0.72rem; font-weight: 600; letter-spacing: 0.08em; text-transform: uppercase; padding: 12px 16px; cursor: pointer; border: none; background: none; color: var(--muted); border-bottom: 2px solid transparent; transition: all 0.15s; margin-bottom: -1px; }
+  .modal-tab { font-family: inherit; font-size: 0.86rem; font-weight: 500; padding: 12px 15px; cursor: pointer; border: none; background: none; color: var(--muted); border-bottom: 2px solid transparent; transition: all 0.15s; margin-bottom: -1px; }
   .modal-tab:hover { color: var(--text); }
   .modal-tab.active { color: var(--accent); border-bottom-color: var(--accent); }
   .modal-tab-content { display: none; padding-top: 20px; }
@@ -159,23 +194,23 @@
   .inline-logg-item:last-child { border-bottom: none; }
   .inline-logg-date { color: var(--muted); white-space: nowrap; min-width: 60px; }
   .inline-logg-text { flex: 1; }
-  .inline-logg-prosjekt { color: var(--accent2); font-size: 0.72rem; white-space: nowrap; flex-shrink: 0; }
+  .inline-logg-prosjekt { color: var(--accent); font-size: 0.72rem; white-space: nowrap; flex-shrink: 0; }
   #prosjekt-utstyr-list .inline-logg-item { font-size: 0.86rem; }
   .prosjekt-utstyr-rad { cursor: pointer; align-items: center; flex-wrap: wrap; row-gap: 6px; }
   .prosjekt-utstyr-rad:hover { background: var(--surface2); }
   .prosjekt-utstyr-rad .prosjekt-utstyr-kommentar { width: 180px; flex-shrink: 0; font-size: 0.76rem; padding: 6px 10px; }
   .prosjekt-kommentar-tekst { flex-shrink: 0; color: var(--muted); font-style: italic; font-size: 0.78rem; max-width: 220px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-  .prosjekt-utstyr-kategori { font-size: 0.66rem; text-transform: uppercase; letter-spacing: 0.1em; color: var(--muted); padding: 12px 0 4px; }
+  .prosjekt-utstyr-kategori { font-size: 0.76rem; color: var(--muted); padding: 12px 0 4px; }
   .prosjekt-utstyr-kategori:first-child { padding-top: 0; }
 
-  .enhet-badge { display: inline-block; font-size: 0.65rem; padding: 2px 7px; border-radius: 100px; border: 1px solid var(--accent2)44; background: var(--accent2)11; color: var(--accent2); vertical-align: middle; margin-left: 4px; }
+  .enhet-badge { display: inline-block; font-family: 'IBM Plex Mono', monospace; font-size: 0.72rem; padding: 2px 7px; border-radius: 5px; border: 1px solid var(--accent)33; background: var(--accent)14; color: var(--accent); vertical-align: middle; margin-left: 4px; }
   .removable-badge { cursor: pointer; transition: all 0.15s; }
   .removable-badge:hover { border-color: var(--danger)44; background: var(--danger)11; color: var(--danger); }
 
   .felt-hint { font-size: 0.68rem; color: var(--muted); margin-top: 6px; line-height: 1.5; }
 
   .varsel { font-size: 0.74rem; line-height: 1.5; padding: 10px 12px; border-radius: 8px; margin-bottom: 12px;
-            border: 1px solid var(--accent2)44; background: var(--accent2)11; color: var(--accent2); }
+            border: 1px solid var(--accent)44; background: var(--accent)11; color: var(--accent); }
   .varsel-feil { border-color: var(--danger)44; background: var(--danger)11; color: var(--danger); }
 
   .utlaan-card-historikk { opacity: 0.6; }
@@ -183,17 +218,20 @@
 
   /* ── Pakkliste ────────────────────────────────────────────── */
   .pakk-topp { display: flex; justify-content: space-between; align-items: center; gap: 12px; flex-wrap: wrap; margin-bottom: 14px; }
-  .pakk-fremdrift { font-size: 0.78rem; color: var(--muted); }
-  .pakk-fremdrift strong { font-family: 'Syne', sans-serif; font-size: 1.05rem; color: var(--accent); }
+  .pakk-fremdrift { font-size: 0.84rem; color: var(--muted); }
+  .pakk-fremdrift strong { font-family: 'IBM Plex Mono', monospace; font-weight: 600; font-size: 1rem; color: var(--accent); }
   .pakk-retning { display: flex; border: 1px solid var(--border); border-radius: 8px; overflow: hidden; }
-  .pakk-retning-btn { font-family: 'Syne', sans-serif; font-size: 0.68rem; font-weight: 700; letter-spacing: 0.08em;
-      text-transform: uppercase; padding: 9px 14px; min-height: 40px; border: none; background: transparent;
+  .pakk-retning-btn { font-family: inherit; font-size: 0.84rem; font-weight: 500;
+      padding: 9px 15px; min-height: 40px; border: none; background: transparent;
       color: var(--muted); cursor: pointer; transition: all 0.15s; }
   .pakk-retning-btn:hover { color: var(--text); }
-  .pakk-retning-btn.valgt { background: var(--accent); color: #0d0f14; }
+  /* Valgt tilstand, ikke en handling — derfor blått. */
+  .pakk-retning-btn.valgt { background: var(--accent); color: #07121c; font-weight: 600; }
 
   .pakk-skann { display: flex; gap: 8px; align-items: center; margin-bottom: 12px; }
   input.skann-felt { flex: 1; padding-left: 14px; text-transform: uppercase; }
+  /* Bare det man taster skal bli versaler — ikke hjelpeteksten. */
+  input.skann-felt::placeholder { text-transform: none; }
   .skann-boks { display: none; margin-bottom: 14px; border: 1px solid var(--border); border-radius: 10px; overflow: hidden; background: #000; }
   #skann-video { width: 100%; }
   #skann-video video { width: 100% !important; display: block; }
@@ -203,17 +241,17 @@
   .skann-status.feil { color: var(--danger); }
 
   .pakk-liste { max-height: 320px; }
-  .pakk-rad { display: flex; align-items: center; gap: 10px; padding: 9px 0; border-bottom: 1px solid var(--border); font-size: 0.8rem; }
+  .pakk-rad { display: flex; align-items: center; gap: 10px; padding: 9px 0; border-bottom: 1px solid var(--line); font-size: 0.86rem; }
   .pakk-rad:last-child { border-bottom: none; }
   .pakk-ferdig .pakk-id, .pakk-ferdig .pakk-navn { opacity: 0.45; }
-  .pakk-id { font-family: 'Syne', sans-serif; font-weight: 700; color: var(--accent2); min-width: 72px; flex-shrink: 0; }
+  .pakk-id { font-family: 'IBM Plex Mono', monospace; font-weight: 500; color: var(--accent); min-width: 76px; flex-shrink: 0; }
   .pakk-navn { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-  .pakk-kommentar { color: var(--muted); font-style: italic; }
-  .pakk-boks { font-family: 'Syne', sans-serif; font-size: 0.62rem; font-weight: 700; letter-spacing: 0.06em;
-      min-width: 44px; min-height: 34px; border-radius: 6px; cursor: pointer; flex-shrink: 0;
+  .pakk-kommentar { color: var(--muted); }
+  .pakk-boks { font-family: inherit; font-size: 0.72rem; font-weight: 600;
+      min-width: 46px; min-height: 34px; border-radius: 7px; cursor: pointer; flex-shrink: 0;
       border: 1px solid var(--border); background: transparent; color: var(--muted); transition: all 0.15s; }
   .pakk-boks:hover { border-color: var(--accent); color: var(--accent); }
-  .pakk-boks.av { background: var(--ok); border-color: var(--ok); color: #0d0f14; }
+  .pakk-boks.av { background: var(--ok); border-color: var(--ok); color: #08140d; }
 
   .section-header { padding: 20px 40px 0; display: flex; justify-content: space-between; align-items: center; }
   .section-title { font-family: 'Syne', sans-serif; font-weight: 700; font-size: 1rem; }
@@ -242,8 +280,7 @@
   .splash-dot  { animation: splash-pulse 1.6s ease-in-out infinite; }
   .splash-ping { opacity: 0; animation: splash-ping 1.9s ease-out infinite; }
   .splash-status {
-    font-size: 0.68rem; letter-spacing: 0.16em; text-transform: uppercase;
-    color: var(--muted); text-align: center; padding: 0 24px;
+    font-size: 0.82rem; color: var(--muted); text-align: center; padding: 0 24px;
   }
   /* Selve feilteksten fra Supabase — vises som den er (ikke versaler),
      så en gal URL eller nøkkel kan leses rett av skjermen. */
@@ -306,8 +343,8 @@
     .nav-tabs { padding: 0; position: relative; }
     .nav-mobile-toggle {
       display: flex; align-items: center; width: 100%;
-      font-family: 'Syne', sans-serif; font-size: 0.8rem; font-weight: 700;
-      letter-spacing: 0.05em; text-transform: uppercase; color: var(--text);
+      font-family: inherit; font-size: 0.95rem; font-weight: 600;
+      color: var(--text);
       padding: 16px 20px; min-height: 44px;
     }
     /* Menyvalgene sklir inn fra høyre som en skuff, i stedet for å falle ned */
@@ -393,8 +430,8 @@
     td:last-child { border-bottom: none; }
     td::before {
       content: attr(data-label);
-      font-family: 'Syne', sans-serif; font-weight: 600; font-size: 0.68rem;
-      text-transform: uppercase; letter-spacing: 0.08em; color: var(--muted);
+      font-family: inherit; font-weight: 500; font-size: 0.8rem;
+      color: var(--muted);
       text-align: left; flex-shrink: 0;
     }
   }
@@ -450,7 +487,7 @@
   <div class="header-stats">
     <div class="stat"><div class="stat-num" id="stat-total">0</div><div class="stat-label">Enheter totalt</div></div>
     <div class="stat"><div class="stat-num" id="stat-items">0</div><div class="stat-label">Produktlinjer</div></div>
-    <div class="stat"><div class="stat-num" id="stat-utlaan" style="color:var(--utlaan)">0</div><div class="stat-label">Utlånt</div></div>
+    <div class="stat"><div class="stat-num fremhevet" id="stat-utlaan">0</div><div class="stat-label">Utlånt</div></div>
     <div class="stat"><div class="stat-num" id="stat-service" style="color:var(--service)">0</div><div class="stat-label">Til service</div></div>
   </div>
 </header>
@@ -556,7 +593,7 @@
             <select id="f-kategori"><option>Sub</option><option>Topper</option><option>Monitor</option><option>Lydmixer</option><option>Lysmixer</option><option>Stagerack</option><option>Mikrofon</option><option>DI</option><option>Stativ - gitar</option><option>Annet</option></select></div>
           <div class="form-group form-full"><label>Merke</label><input type="text" id="f-merke" placeholder="f.eks. Shure"></div>
           <div class="form-group form-full"><label>Modellnavn *</label><input type="text" id="f-vare" placeholder="f.eks. SM58"></div>
-          <div class="form-group"><label>Antall enheter</label><div style="padding:10px 0;font-family:'Syne',sans-serif;font-weight:700;font-size:1.1rem;color:var(--accent2)" id="f-kvantitet">—</div></div>
+          <div class="form-group"><label>Antall enheter</label><div style="padding:10px 0;font-family:'IBM Plex Mono',monospace;font-weight:500;font-size:1.15rem;color:var(--accent)" id="f-kvantitet">—</div></div>
           <div class="form-group form-full"><label>Kommentar</label><textarea id="f-kommentar" rows="2" placeholder="Ekstra informasjon..."></textarea></div>
         </div>
       </div>
@@ -564,11 +601,11 @@
         <div class="inline-logg" id="item-enheter-list"></div>
 
         <!-- Rediger eksisterende enhet -->
-        <div id="enhet-edit-form" style="display:none;border:1px solid var(--accent2)44;border-radius:8px;padding:14px;margin-bottom:14px;background:var(--accent2)08">
-          <div style="font-size:0.68rem;text-transform:uppercase;letter-spacing:0.1em;color:var(--accent2);margin-bottom:10px">Rediger enhet — <span id="ee-asset-id" style="font-family:'Syne',sans-serif;font-weight:700;font-size:0.85rem"></span></div>
+        <div id="enhet-edit-form" style="display:none;border:1px solid var(--accent)44;border-radius:8px;padding:14px;margin-bottom:14px;background:var(--accent)08">
+          <div style="font-size:0.78rem;color:var(--accent);margin-bottom:10px">Rediger enhet — <span id="ee-asset-id" style="font-family:'IBM Plex Mono',monospace;font-weight:500;font-size:0.88rem"></span></div>
           <div class="form-grid">
             <div class="form-group"><label>Asset-ID</label>
-              <div id="ee-asset-id-display" style="padding:10px 12px;border:1px solid var(--border);border-radius:6px;color:var(--accent2);font-family:'Syne',sans-serif;font-weight:700;font-size:0.95rem">—</div></div>
+              <div id="ee-asset-id-display" style="padding:10px 12px;border:1px solid var(--border);border-radius:6px;color:var(--accent);font-family:'IBM Plex Mono',monospace;font-weight:500;font-size:0.95rem">—</div></div>
             <!-- Status er enhetens fysiske tilstand. Om den er ledig eller
                  booket avgjøres av datoene i utlån og prosjekter. -->
             <div class="form-group"><label>Tilstand</label>
@@ -587,8 +624,8 @@
 
         <!-- Legg til ny enhet -->
         <button class="btn btn-ghost" id="btn-vis-ny-enhet" onclick="visNyEnhetForm()">+ Legg til enhet</button>
-        <div id="ny-enhet-form" style="display:none;border:1px solid var(--accent2)44;border-radius:8px;padding:14px;background:var(--accent2)08">
-          <div style="font-size:0.68rem;text-transform:uppercase;letter-spacing:0.1em;color:var(--accent2);margin-bottom:10px">Legg til enhet</div>
+        <div id="ny-enhet-form" style="display:none;border:1px solid var(--accent)44;border-radius:8px;padding:14px;background:var(--accent)08">
+          <div style="font-size:0.78rem;color:var(--accent);margin-bottom:10px">Legg til enhet</div>
           <div class="form-grid">
             <div class="form-group"><label>Lokasjon</label><input type="text" id="ne-lokasjon" placeholder="f.eks. Selbu"></div>
             <div class="form-group"><label>Serienummer (valgfritt)</label><input type="text" id="ne-serienummer" placeholder="SN-001"></div>
@@ -615,7 +652,7 @@
       <div class="modal-tab-content" id="tab-qr">
         <div class="qr-wrap">
           <div class="form-group" style="margin-bottom:18px;text-align:left">
-            <label style="display:block;font-size:0.68rem;text-transform:uppercase;letter-spacing:0.1em;color:var(--muted);margin-bottom:6px">Velg enhet</label>
+            <label style="display:block;font-size:0.78rem;color:var(--muted);margin-bottom:6px">Velg enhet</label>
             <select id="qr-enhet-select" style="width:100%" onchange="renderQR()"></select>
           </div>
           <div class="qr-vare" id="qr-vare-name"></div>
@@ -661,7 +698,7 @@
       <div class="modal-tab-content" id="ptab-utstyr">
         <div id="prosjekt-konflikt-varsel"></div>
         <div class="inline-logg" id="prosjekt-utstyr-list"></div>
-        <div style="font-size:0.68rem;text-transform:uppercase;letter-spacing:0.1em;color:var(--muted);margin:14px 0 8px">Legg til utstyr</div>
+        <div style="font-size:0.78rem;color:var(--muted);margin:14px 0 8px">Legg til utstyr</div>
         <div class="form-grid">
           <div class="form-group form-full"><label>Utstyr</label>
             <select id="pu-utstyr" onchange="oppdaterProsjektEnhetSelect(this.value)"></select></div>
@@ -684,7 +721,7 @@
         </div>
 
         <div class="pakk-skann">
-          <button class="btn btn-accent" id="btn-skann" style="font-size:0.72rem;padding:9px 14px" onclick="toggleSkanning()">Skann</button>
+          <button class="btn btn-blaa" id="btn-skann" style="font-size:0.72rem;padding:9px 14px" onclick="toggleSkanning()">Skann</button>
           <input type="text" id="skann-manuelt" class="skann-felt" placeholder="Asset-ID → kryss ut"
                  autocomplete="off" autocapitalize="characters" spellcheck="false"
                  onkeydown="if (event.key === 'Enter') { event.preventDefault(); skannManuelt(this); }">
