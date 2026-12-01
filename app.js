@@ -211,17 +211,45 @@ function feilDetalj(err) {
 
 function fullNavn(r) { return r?.merke ? `${r.merke} ${r.vare}` : (r?.vare ?? ''); }
 
-function statusDot(s) {
-  const cls = s === 'OK'        ? 'dot-ok'
-            : s === 'Ledig'     ? 'dot-ok'
-            : s === 'Service'   ? 'dot-service'
-            : s === 'Reservert' ? 'dot-reservert'
-            : s === 'Utlånt'    ? 'dot-utlaan'
-            : 'dot-utgatt';
-  return `<span class="status-dot"><span class="dot ${cls}"></span>${s}</span>`;
+function prosjektStatusColor(s) { return PROSJEKT_STATUS_COLORS[s] || 'var(--muted)'; }
+
+// Ett merke for hele appen: farget prikk + etikett. Kategori,
+// enhetstilstand, prosjektstatus og loggtype svarer alle på «hvilken
+// av disse er dette», og skal derfor se like ut.
+function merke(tekst, farge, dempet = false) {
+  return `<span class="merke${dempet ? ' merke-dempet' : ''}">`
+       + `<span class="merke-prikk" style="background:${farge}"></span>${tekst}</span>`;
 }
 
-function prosjektStatusColor(s) { return PROSJEKT_STATUS_COLORS[s] || 'var(--muted)'; }
+const STATUS_FARGE = {
+  'OK':        'var(--ok)',
+  'Ledig':     'var(--ok)',
+  'Service':   'var(--service)',
+  'Reservert': 'var(--reservert)',
+  'Utlånt':    'var(--utlaan)',
+  'Utgått':    'var(--utgatt)',
+};
+
+function statusDot(s) { return merke(s, STATUS_FARGE[s] || 'var(--utgatt)'); }
+
+const LOGG_TYPE = {
+  service: { navn: 'Service',     farge: 'var(--service)' },
+  rep:     { navn: 'Reparasjon',  farge: 'var(--accent)'  },
+  notat:   { navn: 'Notat',       farge: 'var(--muted)'   },
+};
+
+// Lesbar dato der årstallet betyr noe, f.eks. i servicehistorikken.
+const MAANED = ['jan', 'feb', 'mar', 'apr', 'mai', 'jun', 'jul', 'aug', 'sep', 'okt', 'nov', 'des'];
+function lesDato(d) {
+  if (!d) return '';
+  const [aar, mnd, dag] = d.split('-');
+  return `${parseInt(dag, 10)}. ${MAANED[parseInt(mnd, 10) - 1]} ${aar}`;
+}
+
+// Tom skjerm er et sted å handle, ikke en setning i grått.
+function tomtFelt(tittel, forklaring, knapp) {
+  return `<div class="tomt"><strong>${tittel}</strong><p>${forklaring}</p>${knapp || ''}</div>`;
+}
 
 // ── View switching ────────────────────────────────────────────
 function switchView(name, btn) {
@@ -310,9 +338,9 @@ async function render() {
       noR.style.display = 'none';
       tbody.innerHTML = rows.map(r => `
         <tr onclick="openItemModal(${r.id}, 'tab-enheter')">
-          <td data-label="Kategori"><span class="cat-merke"><span class="cat-prikk" style="background:${catColor(r.kategori)}"></span>${r.kategori}</span></td>
-          <td data-label="Merke">${r.merke || '—'}</td>
-          <td data-label="Modell">${r.vare || '—'}</td>
+          <td data-label="Kategori">${merke(r.kategori, catColor(r.kategori))}</td>
+          <td data-label="Merke">${r.merke || ''}</td>
+          <td data-label="Modell">${r.vare || ''}</td>
           <td data-label="Ant."><span class="qty-badge">${r.kvantitet}</span></td>
           <td data-label="Kommentar" style="color:var(--muted);font-size:0.78rem;max-width:180px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap">${r.kommentar || ''}</td>
         </tr>`).join('');
@@ -477,6 +505,11 @@ async function downloadQR() {
   a.click();
 }
 
+// Unicode-tegnene ✎ og ✕ rendres ulikt fra font til font — blyanten ble
+// til en binders i Plex. Egne SVG-er gir samme strek overalt.
+const IKON_REDIGER = '<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 20h9"/><path d="M16.5 3.5a2.1 2.1 0 0 1 3 3L7 19l-4 1 1-4Z"/></svg>';
+const IKON_SLETT   = '<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M18 6 6 18M6 6l12 12"/></svg>';
+
 // ════════════════════════════════════════════════════════════
 // ENHETER
 // ════════════════════════════════════════════════════════════
@@ -494,20 +527,21 @@ async function renderItemEnheter() {
     el.innerHTML = '<p style="color:var(--muted);font-size:0.78rem;padding:8px 0">Ingen individuelle enheter registrert ennå.</p>';
   } else {
     const bookinger = await API.getBookinger();
+    // To linjer per enhet: identitet og tilstand øverst, detaljene under.
+    // Før lå alt på én rad og brøt stygt så snart en enhet hadde både
+    // serienummer og kommentar.
     el.innerHTML = enheter.map(e => {
       const t = enhetTilstand(e, bookinger);
-      return `
-      <div class="inline-logg-item">
-        <span class="inline-logg-date" style="font-family:'IBM Plex Mono',monospace;font-weight:500;color:var(--accent)">${e.asset_id || '#' + e.enhet_nr}</span>
-        <span class="inline-logg-text">
-          ${statusDot(t.status)}
-          ${e.lokasjon    ? `<span style="color:var(--muted);margin-left:10px">📍 ${e.lokasjon}</span>` : ''}
-          ${e.serienummer ? `<span style="color:var(--muted);margin-left:10px">SN: ${e.serienummer}</span>` : ''}
-          ${e.kommentar   ? `<span style="color:var(--muted);margin-left:8px">— ${e.kommentar}</span>` : ''}
+      const meta = [e.lokasjon, e.serienummer && `SN ${e.serienummer}`, e.kommentar]
+        .filter(Boolean).map(x => `<span>${x}</span>`).join('');
+      return `<div class="enhet-rad">
+        <span class="kode">${e.asset_id || '#' + e.enhet_nr}</span>
+        <span>${statusDot(t.status)}</span>
+        <span class="enhet-handlinger">
+          <button class="logg-del-btn" onclick="redigerEnhet(${e.id})" title="Rediger enhet">${IKON_REDIGER}</button>
+          <button class="logg-del-btn" onclick="slett_enhet(${e.id})" title="Slett enhet">${IKON_SLETT}</button>
         </span>
-        <span class="inline-logg-prosjekt">${t.detalj}</span>
-        <button class="logg-del-btn" style="margin-right:2px" onclick="redigerEnhet(${e.id})" title="Rediger">✎</button>
-        <button class="logg-del-btn" onclick="slett_enhet(${e.id})">×</button>
+        ${meta || t.detalj ? `<span class="enhet-rad-meta">${meta}${t.detalj ? `<span>${t.detalj}</span>` : ''}</span>` : ''}
       </div>`;
     }).join('');
   }
@@ -609,7 +643,7 @@ async function renderItemLogg() {
 
   el.innerHTML = entries.map(e => {
     const enhet = e.enhetId ? enhetMap[e.enhetId] : null;
-    const badge = enhet ? `<span class="enhet-badge">${enhetLabel(enhet)}</span> ` : '';
+    const badge = enhet ? `<span class="kode">${enhetLabel(enhet)}</span> ` : '';
     return `<div class="inline-logg-item">
       <span class="inline-logg-date">${e.dato}</span>
       <span class="inline-logg-text">
@@ -650,7 +684,9 @@ async function renderLogg() {
   const sorted = (await API.getLogg()).sort((a, b) => b.dato.localeCompare(a.dato));
   const el = $('logg-list');
   if (!sorted.length) {
-    el.innerHTML = '<p style="color:var(--muted);padding:20px 0">Ingen loggføringer ennå.</p>';
+    el.innerHTML = tomtFelt('Ingen loggføringer ennå',
+      'Service, reparasjoner og notater på utstyret samles her, så historikken følger enheten.',
+      '<button class="btn btn-sekundar" onclick="openLoggModal(null)">Ny loggføring</button>');
     return;
   }
 
@@ -662,19 +698,18 @@ async function renderLogg() {
   }
 
   el.innerHTML = sorted.map(e => {
-    const item     = utstyrMap[e.utstyrId];
-    const tagCls   = e.type === 'service' ? 'logg-tag-service' : e.type === 'rep' ? 'logg-tag-rep' : 'logg-tag-notat';
-    const typeLabel= e.type === 'service' ? 'Service' : e.type === 'rep' ? 'Reparasjon' : 'Notat';
+    const item = utstyrMap[e.utstyrId];
+    const type = LOGG_TYPE[e.type] || LOGG_TYPE.notat;
     return `<div class="logg-item">
-      <div class="logg-date">${e.dato}</div>
+      <div class="logg-date">${lesDato(e.dato)}</div>
       <div class="logg-body">
         <div class="logg-title">${item ? fullNavn(item) : 'Ukjent utstyr'}</div>
         <div class="logg-desc">
-          <span class="logg-tag ${tagCls}">${typeLabel}</span>
-          ${e.desc}${e.av ? ' — <em>' + e.av + '</em>' : ''}
+          ${merke(type.navn, type.farge, true)}
+          <span>${e.desc}${e.av ? ' — ' + e.av : ''}</span>
         </div>
       </div>
-      <button class="logg-del-btn" onclick="deleteLogg(${e.id})">×</button>
+      <button class="logg-del-btn" onclick="deleteLogg(${e.id})" title="Slett loggføring">${IKON_SLETT}</button>
     </div>`;
   }).join('');
   } finally {
@@ -748,7 +783,10 @@ async function renderUtlaan() {
     API.getAlleEnheter(),
   ]);
   if (!all.length) {
-    el.innerHTML = '<p style="color:var(--muted);padding:20px 0;grid-column:1/-1">Ingen aktive utlån.</p>';
+    el.innerHTML = tomtFelt(
+      visReturnerte ? 'Ingen utlån registrert' : 'Ingen aktive utlån',
+      'Utstyr som lånes ut til andre registreres her, så du ser hvem som har hva og når det skal tilbake.',
+      '<button class="btn btn-sekundar" onclick="openUtlaanModal(null)">Registrer utlån</button>');
     return;
   }
 
@@ -764,25 +802,26 @@ async function renderUtlaan() {
     // og skal verken se forfalt ut eller kunne returneres.
     const kommer = !u.returnert && u.fra > idag;
     const over   = !u.returnert && isOverdue(u.til);
-    const merke  = u.returnert ? `Returnert ${kortDato(u.returnert)}`
-                 : kommer     ? `Fra ${kortDato(u.fra)}`
-                 : over       ? 'Forfalt' : 'Utlånt';
+    const [tekst, farge] =
+        u.returnert ? [`Returnert ${kortDato(u.returnert)}`, 'var(--muted)']
+      : kommer      ? [`Fra ${kortDato(u.fra)}`,             'var(--reservert)']
+      : over        ? ['Forfalt',                            'var(--danger)']
+                    : ['Utlånt',                             'var(--utlaan)'];
 
-    const enhetBadge = enhet ? `<span class="enhet-badge">${enhetLabel(enhet)}</span>` : '';
     return `<div class="utlaan-card${u.returnert ? ' utlaan-card-historikk' : ''}">
       <div class="utlaan-card-header">
-        <div class="utlaan-card-title">${item ? fullNavn(item) : 'Ukjent'}${enhetBadge ? ' ' + enhetBadge : ''}</div>
-        <span class="utlaan-badge${over ? ' overdue' : ''}${u.returnert ? ' returnert' : ''}">${merke}</span>
+        <div class="utlaan-card-title">${item ? fullNavn(item) : 'Ukjent'}</div>
+        ${enhet ? `<span class="kode">${enhetLabel(enhet)}</span>` : ''}
       </div>
-      <div class="utlaan-meta">
-        <div><strong>Låntaker:</strong> ${u.laantaker}</div>
-        <div><strong>Fra:</strong> ${u.fra}</div>
-        ${u.til   ? `<div><strong>Retur:</strong> ${u.til}</div>` : ''}
-        ${u.notat ? `<div><strong>Notat:</strong> ${u.notat}</div>` : ''}
-      </div>
+      ${merke(tekst, farge)}
+      <dl class="kort-fakta">
+        <div><dt>Låntaker</dt><dd>${u.laantaker}</dd></div>
+        <div><dt>Periode</dt><dd class="kort-periode">${periodeTekst({ fra: u.fra, til: u.til })}</dd></div>
+      </dl>
+      ${u.notat ? `<p class="kort-notat">${u.notat}</p>` : ''}
       <div class="utlaan-actions">
-        ${u.returnert ? '' : `<button class="btn btn-accent" style="font-size:0.7rem;padding:7px 12px" onclick="returnerUtlaan(${u.id})">Returner</button>`}
-        <button class="btn btn-ghost" style="font-size:0.7rem;padding:7px 12px" onclick="openUtlaanModal(${u.id})">Rediger</button>
+        ${u.returnert ? '' : `<button class="btn btn-sekundar" style="font-size:0.78rem;padding:7px 12px" onclick="returnerUtlaan(${u.id})">Returner</button>`}
+        <button class="btn btn-stille" style="font-size:0.78rem;padding:7px 12px" onclick="openUtlaanModal(${u.id})">Rediger</button>
       </div>
     </div>`;
   }).join('');
@@ -897,34 +936,38 @@ async function renderProsjekter() {
     const el = $('prosjekt-grid');
     const all = await API.getProsjekter();
     if (!all.length) {
-      el.innerHTML = '<p style="color:var(--muted);padding:20px 0;grid-column:1/-1">Ingen prosjekter ennå.</p>';
+      el.innerHTML = tomtFelt('Ingen prosjekter ennå',
+        'Et prosjekt holder på datoene for et oppdrag og hvilke enheter som er reservert til det.',
+        '<button class="btn btn-sekundar" onclick="openProsjektModal(null)">Nytt prosjekt</button>');
       return;
     }
 
     el.innerHTML = (await Promise.all(all.map(async p => {
       const linjer = await API.getProsjektUtstyr(p.id);
       const aktiv = p.status === 'Planlagt' || p.status === 'Pågår';
-      const c = prosjektStatusColor(p.status);
       const ut  = linjer.filter(l => l.pakketUt).length;
       const inn = linjer.filter(l => l.pakketInn).length;
-      const pakkeTekst = !linjer.length ? 'Ingen lagt til ennå'
-        : `${linjer.length} enhet${linjer.length === 1 ? '' : 'er'} · pakket ut ${ut}/${linjer.length}${ut ? ` · inn ${inn}/${linjer.length}` : ''}`;
+      const andel = linjer.length ? Math.round(ut / linjer.length * 100) : 0;
+
       return `<div class="utlaan-card" style="cursor:pointer" onclick="openProsjektModal(${p.id})">
         <div class="utlaan-card-header">
           <div class="utlaan-card-title">${p.navn}</div>
-          <span class="cat-badge" style="color:${c};border-color:${c}22;background:${c}11">${p.status}</span>
         </div>
-        <div class="utlaan-meta">
-          ${p.sted ? `<div><strong>Sted:</strong> ${p.sted}</div>` : ''}
-          <div><strong>Dato:</strong> ${p.fra}${p.til ? ' – ' + p.til : ''}</div>
-          ${p.oppdragsgiver ? `<div><strong>Oppdragsgiver:</strong> ${p.oppdragsgiver}</div>` : ''}
-          <div><strong>Utstyr:</strong> ${pakkeTekst}</div>
-          ${p.notat ? `<div><strong>Notat:</strong> ${p.notat}</div>` : ''}
-        </div>
+        ${merke(p.status, prosjektStatusColor(p.status))}
+        <dl class="kort-fakta">
+          <div><dt>Periode</dt><dd class="kort-periode">${periodeTekst({ fra: p.fra, til: p.til })}</dd></div>
+          ${p.sted ? `<div><dt>Sted</dt><dd>${p.sted}</dd></div>` : ''}
+          ${p.oppdragsgiver ? `<div><dt>Oppdragsgiver</dt><dd>${p.oppdragsgiver}</dd></div>` : ''}
+        </dl>
+        ${linjer.length ? `<div class="pakk-strek">
+          <div class="pakk-strek-spor"><div class="pakk-strek-fyll" style="width:${andel}%"></div></div>
+          <div class="pakk-strek-tekst">${ut} av ${linjer.length} enheter pakket ut${inn ? `, ${inn} tilbake` : ''}</div>
+        </div>` : '<div class="pakk-strek-tekst" style="margin-top:var(--s4)">Ingen utstyr lagt til ennå</div>'}
+        ${p.notat ? `<p class="kort-notat">${p.notat}</p>` : ''}
         <div class="utlaan-actions">
-          ${linjer.length ? `<button class="btn btn-purple" style="font-size:0.7rem;padding:7px 12px" onclick="event.stopPropagation(); openProsjektModal(${p.id}, 'ptab-pakkliste')">Pakkliste</button>` : ''}
-          <button class="btn btn-ghost" style="font-size:0.7rem;padding:7px 12px" onclick="event.stopPropagation(); openProsjektModal(${p.id})">Rediger</button>
-          ${aktiv ? `<button class="btn btn-accent" style="font-size:0.7rem;padding:7px 12px" onclick="event.stopPropagation(); fullforProsjekt(${p.id})">Fullfør oppdrag</button>` : ''}
+          ${linjer.length ? `<button class="btn btn-sekundar" style="font-size:0.78rem;padding:7px 12px" onclick="event.stopPropagation(); openProsjektModal(${p.id}, 'ptab-pakkliste')">Pakkliste</button>` : ''}
+          ${aktiv ? `<button class="btn btn-sekundar" style="font-size:0.78rem;padding:7px 12px" onclick="event.stopPropagation(); fullforProsjekt(${p.id})">Fullfør oppdrag</button>` : ''}
+          <button class="btn btn-stille" style="font-size:0.78rem;padding:7px 12px" onclick="event.stopPropagation(); openProsjektModal(${p.id})">Rediger</button>
         </div>
       </div>`;
     }))).join('');
@@ -1049,7 +1092,7 @@ async function renderProsjektUtstyrTab() {
     const badges = gruppeLinjer.map(l => {
       const enhet = enheterMap[l.enhetId];
       const label = enhet ? (enhet.asset_id || '#' + enhet.enhet_nr) : 'Ukjent';
-      return `<span class="enhet-badge removable-badge" onclick="event.stopPropagation(); fjernProsjektUtstyr(${l.id})" title="Fjern ${label}">${label} ×</span>`;
+      return `<span class="kode-fjern" onclick="event.stopPropagation(); fjernProsjektUtstyr(${l.id})" title="Fjern ${label}">${label} ×</span>`;
     }).join('');
     const kommentar = gruppeLinjer.find(l => l.kommentar)?.kommentar || '';
     const kommentarAttr = kommentar.replace(/"/g, '&quot;');

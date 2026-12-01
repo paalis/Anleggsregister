@@ -20,7 +20,7 @@
 <script defer src="https://cdnjs.cloudflare.com/ajax/libs/html5-qrcode/2.3.8/html5-qrcode.min.js"></script>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500;600&family=IBM+Plex+Sans:wght@400;450;500;600&family=Syne:wght@600;700;800&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500;600&family=IBM+Plex+Sans:wght@400;450;500;600&display=swap" rel="stylesheet">
 <style>
   :root {
     /* Flater. Bakgrunnen er løftet litt fra nær-svart, og skillelinjene
@@ -49,7 +49,22 @@
     --cat-mikrofon: #52b7dd; --cat-monitor: #63aee8; --cat-sub: #7aa4ec;
     --cat-topper: #8f9bea; --cat-stagerack: #a293e3; --cat-di: #b38cd8;
     --cat-stativ: #c186ca; --cat-default: #8792a6;
+
+    /* Avstander. Alle marger og padding hentes herfra, så rytmen blir
+       den samme på tvers av visninger i stedet for ad hoc-verdier. */
+    --s1: 4px; --s2: 8px; --s3: 12px; --s4: 16px;
+    --s5: 24px; --s6: 32px; --s7: 48px;
+    --r1: 7px;   /* innvendig: felt, knapper, merker */
+    --r2: 12px;  /* beholdere: kort, modaler */
+
+    /* Satsbredde. Uten denne gikk tabellen helt ut i kanten mens
+       kortene lå igjen til venstre med halve skjermen tom. */
+    --maks: 1180px; --kant: 40px;
   }
+
+  /* Hvert fullbreddefelt sentrerer innholdet på samme mål. Gjør at
+     topptekst, faner, verktøylinje, tabell, kort og logg står i flukt. */
+  .baand { padding-inline: max(var(--kant), calc((100% - var(--maks)) / 2)); }
   * { box-sizing: border-box; margin: 0; padding: 0; }
   body {
     background: var(--bg); color: var(--text);
@@ -60,19 +75,19 @@
     padding-bottom: env(safe-area-inset-bottom);
   }
 
-  header { border-bottom: 1px solid var(--border); padding: calc(28px + env(safe-area-inset-top)) 40px 24px; display: flex; align-items: flex-end; justify-content: space-between; gap: 20px; }
+  header { border-bottom: 1px solid var(--border); padding-top: calc(var(--s6) + env(safe-area-inset-top)); padding-bottom: var(--s5); display: flex; align-items: flex-end; justify-content: space-between; gap: var(--s5); }
   .logo-block svg.site-logo { height: 50px; width: auto; display: block; }
-  .logo-block p { font-size: 0.76rem; color: var(--muted); margin-top: 6px; }
-  .header-stats { display: flex; gap: 32px; }
+  .logo-block p { font-size: 0.76rem; color: var(--muted); margin-top: var(--s1); }
+  .header-stats { display: flex; gap: var(--s6); }
   .stat { text-align: right; }
-  /* Tallene er data, ikke pynt. Syne har egenartede siffer der 0 leses
-     som O — de hører hjemme i mono, som også gir like brede tall. */
+  /* Tallene er data, ikke pynt — mono gir like brede siffer. */
   .stat-num { font-family: 'IBM Plex Mono', monospace; font-weight: 600; font-size: 1.55rem; color: var(--text); line-height: 1; letter-spacing: -0.02em; }
   .stat-num.fremhevet { color: var(--accent); }
-  .stat-label { font-size: 0.76rem; color: var(--muted); margin-top: 4px; }
+  .stat-label { font-size: 0.76rem; color: var(--muted); margin-top: var(--s1); }
 
-  .nav-tabs { display: flex; border-bottom: 1px solid var(--border); background: var(--surface); padding: 0 40px; position: relative; }
-  .nav-tab { font-size: 0.88rem; font-weight: 500; padding: 14px 18px; cursor: pointer; border: none; background: none; color: var(--muted); border-bottom: 2px solid transparent; transition: all 0.15s; margin-bottom: -1px; }
+  .nav-tabs { display: flex; border-bottom: 1px solid var(--border); background: var(--surface); position: relative; }
+  .nav-tab { font-size: 0.88rem; font-weight: 500; padding: var(--s4) var(--s4); cursor: pointer; border: none; background: none; color: var(--muted); border-bottom: 2px solid transparent; transition: all 0.15s; margin-bottom: -1px; }
+  .nav-tab:first-child { padding-left: 0; }
   .nav-tab:hover { color: var(--text); }
   .nav-tab.active { color: var(--accent); border-bottom-color: var(--accent); }
   .nav-mobile-toggle { display: none; }
@@ -81,7 +96,7 @@
   .nav-backdrop { display: none; }
   .nav-drawer-header { display: none; }
 
-  .toolbar { padding: 20px 40px; display: flex; gap: 12px; align-items: center; flex-wrap: wrap; border-bottom: 1px solid var(--border); background: var(--surface); }
+  .toolbar { padding-block: var(--s4); display: flex; gap: var(--s3); align-items: center; flex-wrap: wrap; border-bottom: 1px solid var(--border); background: var(--surface); }
   .search-wrap { position: relative; flex: 1; min-width: 200px; }
   .search-wrap svg { position: absolute; left: 14px; top: 50%; transform: translateY(-50%); opacity: 0.4; }
   input[type="text"], input[type="number"], input[type="date"] { background: var(--bg); border: 1px solid var(--border); color: var(--text); font-family: inherit; font-size: 0.88rem; padding: 10px 12px; border-radius: 7px; outline: none; transition: border-color 0.15s; }
@@ -93,26 +108,31 @@
   textarea { background: var(--bg); border: 1px solid var(--border); color: var(--text); font-family: inherit; font-size: 0.88rem; padding: 10px 12px; border-radius: 7px; outline: none; transition: border-color 0.15s; resize: vertical; width: 100%; }
   textarea:focus { border-color: var(--accent); }
 
-  .btn { font-family: inherit; font-size: 0.86rem; font-weight: 500; padding: 10px 16px; border-radius: 7px; border: none; cursor: pointer; transition: all 0.15s; }
-  /* Gult er reservert for handlingen som utfører noe. Alt annet som
-     markerer tilstand eller valg bruker blått. */
-  .btn-accent { background: var(--handling); color: #11140c; font-weight: 600; }
-  .btn-accent:hover { background: #f1ff6e; }
-  .btn-ghost { background: transparent; border: 1px solid var(--border); color: var(--muted); }
-  .btn-ghost:hover { border-color: var(--accent); color: var(--accent); }
-  /* Framtredende, men i den blå familien: et verktøy man slår på, ikke
-     en handling som lagrer noe. Gult er forbeholdt det siste. */
-  .btn-blaa { background: var(--accent); color: #07121c; font-weight: 600; }
-  .btn-blaa:hover { background: #6cc6ff; }
-  .btn-purple { background: transparent; border: 1px solid var(--utlaan); color: var(--utlaan); }
-  .btn-purple:hover { background: var(--utlaan); color: #0f1217; }
-  .btn-danger { background: transparent; border: 1px solid var(--danger); color: var(--danger); margin-right: auto; }
-  .btn-danger:hover { background: var(--danger); color: #fff; }
+  /* Knappestigen har fire trinn, og det er alt.
+     primær  — gul, fylt. Kun ett sted per region: handlingen i en
+               seksjonsoverskrift, eller Lagre i en modalfot. Aldri
+               inne i et kort, for da står den tre ganger på skjermen.
+     sekundær— fylt flate. Hovedhandlingen inne i et kort.
+     stille  — ren tekst. Alt sidestilt og underordnet.
+     fare    — destruktivt. */
+  .btn { font-family: inherit; font-size: 0.86rem; font-weight: 500;
+         padding: 10px var(--s4); border-radius: var(--r1); border: 1px solid transparent;
+         cursor: pointer; transition: all 0.15s; white-space: nowrap; }
+  .btn:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+
+  .btn-primar   { background: var(--handling); color: #11140c; font-weight: 600; }
+  .btn-primar:hover { background: #f1ff6e; }
+  .btn-sekundar { background: var(--surface2); border-color: var(--border); color: var(--text); }
+  .btn-sekundar:hover { border-color: var(--accent); color: var(--accent); }
+  .btn-stille   { background: transparent; color: var(--muted); }
+  .btn-stille:hover { color: var(--text); background: var(--surface2); }
+  .btn-fare     { background: transparent; border-color: var(--danger)55; color: var(--danger); margin-right: auto; }
+  .btn-fare:hover { background: var(--danger); color: #fff; border-color: var(--danger); }
 
   .view { display: none; }
   .view.active { display: block; }
 
-  .table-wrap { padding: 28px 40px; overflow-x: auto; }
+  .table-wrap { padding-block: var(--s5) var(--s6); overflow-x: auto; }
   table { width: 100%; border-collapse: collapse; font-size: 0.83rem; }
   thead th { font-weight: 500; font-size: 0.8rem; color: var(--muted); text-align: left; padding: 9px 14px; border-bottom: 1px solid var(--border); white-space: nowrap; cursor: pointer; user-select: none; }
   thead th:hover { color: var(--accent); }
@@ -121,58 +141,70 @@
   tbody tr { border-bottom: 1px solid var(--line); transition: background 0.1s; cursor: pointer; }
   tbody tr:hover { background: var(--surface); }
   td { padding: 13px 14px; vertical-align: middle; }
-  /* Pille er forbeholdt status. Kategori er en egenskap, ikke en
-     tilstand, så den får en prikk fra kategoriskalaen og ren tekst. */
-  .cat-merke { display: inline-flex; align-items: center; gap: 8px; }
-  .cat-prikk { width: 9px; height: 9px; border-radius: 3px; flex-shrink: 0; }
-  .cat-badge { display: inline-block; padding: 3px 10px; border-radius: 100px; font-size: 0.76rem; font-weight: 500; border: 1px solid; }
-  .status-dot { display: inline-flex; align-items: center; gap: 7px; font-size: 0.82rem; }
-  .dot { width: 7px; height: 7px; border-radius: 50%; flex-shrink: 0; }
-  .dot-ok { background: var(--ok); }
-  .dot-service { background: var(--service); }
-  .dot-utgatt { background: var(--utgatt); }
-  .dot-utlaan { background: var(--utlaan); }
-  .dot-reservert { background: var(--reservert); }
+  /* Ett merkespråk for hele appen. Kategori, enhetstilstand,
+     prosjektstatus og loggtype svarer alle på «hvilken av disse er
+     dette» — da skal de se like ut. Tidligere var de tre ulike former
+     (pille, prikk, mono-boks) som hver for seg var greie, men sammen
+     leste som at ingen hadde bestemt noe. */
+  .merke { display: inline-flex; align-items: center; gap: var(--s2); font-size: 0.82rem; white-space: nowrap; }
+  .merke-prikk { width: 8px; height: 8px; border-radius: 3px; flex-shrink: 0; }
+  .merke-dempet { color: var(--muted); }
+  /* Koder leses som koder: mono gjør jobben, rammen rundt var støy. */
+  .kode { font-family: 'IBM Plex Mono', monospace; font-size: 0.82rem; color: var(--accent); }
   .qty-badge { font-family: 'IBM Plex Mono', monospace; font-weight: 500; font-size: 0.9rem; }
-  .no-results { text-align: center; padding: 60px 20px; color: var(--muted); font-size: 0.9rem; }
+  .no-results { text-align: center; padding: var(--s7) var(--s5); color: var(--muted); font-size: 0.9rem; }
 
-  .utlaan-grid { padding: 28px 40px; display: grid; grid-template-columns: repeat(auto-fill, minmax(300px, 1fr)); gap: 16px; }
-  .utlaan-card { background: var(--surface); border: 1px solid var(--border); border-radius: 10px; padding: 18px; transition: border-color 0.15s; }
-  .utlaan-card:hover { border-color: var(--utlaan); }
-  .utlaan-card-header { display: flex; justify-content: space-between; align-items: flex-start; margin-bottom: 12px; }
-  .utlaan-card-title { font-family: 'Syne', sans-serif; font-weight: 700; font-size: 0.9rem; }
-  .utlaan-badge { font-size: 0.68rem; padding: 3px 8px; border-radius: 100px; background: var(--utlaan)22; color: var(--utlaan); border: 1px solid var(--utlaan)44; }
-  .utlaan-badge.overdue { background: var(--danger)22; color: var(--danger); border-color: var(--danger)44; }
-  .utlaan-meta { font-size: 0.75rem; color: var(--muted); line-height: 1.8; }
-  .utlaan-meta strong { color: var(--text); }
-  .utlaan-actions { display: flex; gap: 8px; margin-top: 14px; }
+  .utlaan-grid { padding-block: var(--s5) var(--s6); display: grid; grid-template-columns: repeat(auto-fill, minmax(330px, 1fr)); gap: var(--s4); align-items: start; }
+  .utlaan-card { background: var(--surface); border: 1px solid var(--border); border-radius: var(--r2); padding: var(--s5); transition: border-color 0.15s; }
+  .utlaan-card:hover { border-color: var(--accent)55; }
+  .utlaan-card-header { display: flex; justify-content: space-between; align-items: baseline; gap: var(--s3); margin-bottom: var(--s2); }
+  .utlaan-card-title { font-weight: 600; font-size: 1rem; letter-spacing: -0.01em; }
 
-  .logg-wrap { padding: 28px 40px; }
-  .logg-item { background: var(--surface); border: 1px solid var(--border); border-radius: 8px; padding: 16px 20px; margin-bottom: 12px; display: flex; gap: 16px; align-items: flex-start; }
-  .logg-date { font-size: 0.72rem; color: var(--muted); white-space: nowrap; padding-top: 2px; min-width: 90px; }
-  .logg-body { flex: 1; }
-  .logg-title { font-family: 'Syne', sans-serif; font-weight: 700; font-size: 0.88rem; margin-bottom: 4px; }
-  .logg-desc { font-size: 0.78rem; color: var(--muted); line-height: 1.5; }
-  .logg-tag { display: inline-block; font-size: 0.65rem; padding: 2px 7px; border-radius: 100px; margin-right: 6px; border: 1px solid; }
-  .logg-tag-service { color: var(--service); border-color: var(--service)44; background: var(--service)11; }
-  .logg-tag-rep { color: var(--accent); border-color: var(--accent)44; background: var(--accent)11; }
-  .logg-tag-notat { color: var(--muted); border-color: var(--border); }
-  .logg-del-btn { background: none; border: none; color: var(--muted); cursor: pointer; font-size: 1rem; padding: 6px; border-radius: 6px; min-width: 36px; min-height: 36px; display: inline-flex; align-items: center; justify-content: center; }
-  .logg-del-btn:hover { color: var(--danger); background: var(--danger)11; }
+  /* Erstatter etikett/verdi-lista. Etiketten står dempet over verdien
+     i stedet for i fet foran den, så kortet kan skannes nedover. */
+  .kort-fakta { display: grid; grid-template-columns: repeat(auto-fit, minmax(120px, 1fr)); gap: var(--s3) var(--s4); margin-top: var(--s4); }
+  .kort-fakta > div { min-width: 0; }
+  .kort-fakta dt { font-size: 0.74rem; color: var(--muted); margin-bottom: 1px; }
+  .kort-fakta dd { font-size: 0.88rem; overflow-wrap: anywhere; }
+  .kort-notat { margin-top: var(--s3); font-size: 0.84rem; color: var(--muted); line-height: 1.5; }
+  .kort-periode { font-family: 'IBM Plex Mono', monospace; font-size: 0.84rem; }
+  .utlaan-actions { display: flex; gap: var(--s2); margin-top: var(--s5); }
+  .utlaan-card-historikk { opacity: 0.55; }
+
+  /* Framdrift på pakking, som tall og strek i stedet for en meta-streng */
+  .pakk-strek { margin-top: var(--s4); }
+  .pakk-strek-spor { height: 4px; border-radius: 2px; background: var(--surface2); overflow: hidden; }
+  .pakk-strek-fyll { height: 100%; background: var(--accent); border-radius: 2px; transition: width 0.3s; }
+  .pakk-strek-tekst { font-size: 0.78rem; color: var(--muted); margin-top: var(--s2); }
+
+  .logg-wrap { padding-block: var(--s5) var(--s6); }
+  .logg-item { border-bottom: 1px solid var(--line); padding: var(--s4) 0; display: flex; gap: var(--s5); align-items: baseline; }
+  .logg-item:last-child { border-bottom: none; }
+  .logg-date { font-family: 'IBM Plex Mono', monospace; font-size: 0.82rem; color: var(--muted); white-space: nowrap; min-width: 112px; }
+  .logg-body { flex: 1; min-width: 0; }
+  .logg-title { font-weight: 600; font-size: 0.92rem; margin-bottom: var(--s1); }
+  .logg-desc { font-size: 0.86rem; color: var(--muted); line-height: 1.55; display: flex; align-items: baseline; gap: var(--s3); flex-wrap: wrap; }
+  .logg-del-btn { background: none; border: none; color: var(--muted); cursor: pointer; font-size: 1rem; padding: 6px; border-radius: var(--r1); min-width: 36px; min-height: 36px; display: inline-flex; align-items: center; justify-content: center; }
+  .logg-del-btn:hover { color: var(--danger); background: var(--danger)1a; }
+
+  /* Tomme skjermer er et sted å handle, ikke en setning i grått. */
+  .tomt { border: 1px dashed var(--border); border-radius: var(--r2); padding: var(--s7) var(--s5); text-align: center; grid-column: 1 / -1; }
+  .tomt p { color: var(--muted); font-size: 0.9rem; margin-bottom: var(--s4); }
+  .tomt strong { display: block; color: var(--text); font-weight: 600; font-size: 1rem; margin-bottom: var(--s2); }
 
   .modal-overlay { position: fixed; inset: 0; background: rgba(0,0,0,0.7); display: flex; align-items: center; justify-content: center; z-index: 1000; opacity: 0; pointer-events: none; transition: opacity 0.2s; }
   .modal-overlay.open { opacity: 1; pointer-events: all; }
-  .modal { background: var(--surface); border: 1px solid var(--border); border-radius: 12px; width: 580px; max-width: 95vw; max-height: 90vh; overflow-y: auto; transform: translateY(16px); transition: transform 0.2s; }
+  .modal { background: var(--surface); border: 1px solid var(--border); border-radius: var(--r2); width: 580px; max-width: 95vw; max-height: 90vh; overflow-y: auto; transform: translateY(16px); transition: transform 0.2s; }
   .modal-overlay.open .modal { transform: translateY(0); }
-  .modal-header { padding: 24px 28px 16px; border-bottom: 1px solid var(--border); display: flex; justify-content: space-between; align-items: center; }
-  .modal-header h2 { font-family: 'Syne', sans-serif; font-size: 1.1rem; font-weight: 700; }
-  .modal-close { background: none; border: none; color: var(--muted); font-size: 1.4rem; cursor: pointer; line-height: 1; transition: color 0.15s; width: 44px; height: 44px; display: inline-flex; align-items: center; justify-content: center; border-radius: 8px; margin: -10px -8px -10px 0; }
+  .modal-header { padding: var(--s5) var(--s6) var(--s4); border-bottom: 1px solid var(--border); display: flex; justify-content: space-between; align-items: center; }
+  .modal-header h2 { font-size: 1.1rem; font-weight: 600; letter-spacing: -0.01em; }
+  .modal-close { background: none; border: none; color: var(--muted); font-size: 1.4rem; cursor: pointer; line-height: 1; transition: color 0.15s; width: 44px; height: 44px; display: inline-flex; align-items: center; justify-content: center; border-radius: var(--r1); margin: -10px -8px -10px 0; }
   .modal-close:hover { color: var(--text); }
-  .modal-body { padding: 24px 28px; }
-  .item-modal-subtitle { font-family: 'Syne', sans-serif; font-size: 1.05rem; font-weight: 700; color: var(--accent); margin-top: -6px; margin-bottom: 16px; }
-  .modal-footer { padding: 16px 28px 24px; display: flex; justify-content: flex-end; gap: 10px; border-top: 1px solid var(--border); }
+  .modal-body { padding: var(--s5) var(--s6); }
+  .item-modal-subtitle { font-size: 1.05rem; font-weight: 600; color: var(--accent); margin-top: -6px; margin-bottom: var(--s4); }
+  .modal-footer { padding: var(--s4) var(--s6) var(--s5); display: flex; justify-content: flex-end; gap: var(--s2); border-top: 1px solid var(--border); }
 
-  .form-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; }
+  .form-grid { display: grid; grid-template-columns: 1fr 1fr; gap: var(--s4); }
   .form-full { grid-column: 1 / -1; }
   .form-group label { display: block; font-size: 0.78rem; color: var(--muted); margin-bottom: 6px; }
   .form-group input, .form-group select, .form-group textarea { width: 100%; }
@@ -186,10 +218,10 @@
 
   .qr-wrap { text-align: center; padding: 20px 0; }
   .qr-wrap #qr-canvas { display: inline-block; padding: 16px; background: #fff; border-radius: 8px; }
-  .qr-vare { font-family: 'Syne', sans-serif; font-size: 1rem; font-weight: 700; margin-bottom: 4px; }
+  .qr-vare { font-size: 1.05rem; font-weight: 600; margin-bottom: var(--s1); }
   .qr-meta { font-size: 0.75rem; color: var(--muted); margin-bottom: 20px; }
 
-  .inline-logg { max-height: 220px; overflow-y: auto; margin-bottom: 16px; padding-right: 14px; }
+  .inline-logg { max-height: 300px; overflow-y: auto; margin-bottom: 16px; padding-right: 14px; }
   .inline-logg-item { display: flex; gap: 10px; padding: 8px 0; border-bottom: 1px solid var(--border); font-size: 0.78rem; align-items: flex-start; }
   .inline-logg-item:last-child { border-bottom: none; }
   .inline-logg-date { color: var(--muted); white-space: nowrap; min-width: 60px; }
@@ -203,9 +235,25 @@
   .prosjekt-utstyr-kategori { font-size: 0.76rem; color: var(--muted); padding: 12px 0 4px; }
   .prosjekt-utstyr-kategori:first-child { padding-top: 0; }
 
-  .enhet-badge { display: inline-block; font-family: 'IBM Plex Mono', monospace; font-size: 0.72rem; padding: 2px 7px; border-radius: 5px; border: 1px solid var(--accent)33; background: var(--accent)14; color: var(--accent); vertical-align: middle; margin-left: 4px; }
-  .removable-badge { cursor: pointer; transition: all 0.15s; }
-  .removable-badge:hover { border-color: var(--danger)44; background: var(--danger)11; color: var(--danger); }
+  /* En fjernbar enhet er en kontroll, ikke en etikett — derfor ser den
+     ut som en liten knapp i stedet for som merkene. */
+  .kode-fjern { display: inline-flex; align-items: center; gap: 5px;
+      font-family: 'IBM Plex Mono', monospace; font-size: 0.78rem;
+      padding: 2px 8px; border-radius: var(--r1); margin-left: var(--s1);
+      background: var(--surface2); border: 1px solid var(--border);
+      color: var(--accent); cursor: pointer; transition: all 0.15s; }
+  .kode-fjern:hover { border-color: var(--danger)66; color: var(--danger); }
+
+  /* Enhetsrad: identitet og tilstand på første linje, detaljene under.
+     Metalinja får sine egne skilletegn, så serienummer og kommentar
+     ikke klistrer seg sammen når raden brytes. */
+  .enhet-rad { display: grid; grid-template-columns: auto 1fr auto; gap: var(--s1) var(--s3);
+      align-items: center; padding: var(--s3) 0; border-bottom: 1px solid var(--line); }
+  .enhet-rad:last-child { border-bottom: none; }
+  .enhet-handlinger { display: flex; gap: var(--s1); }
+  .enhet-rad-meta { grid-column: 1 / -1; font-size: 0.8rem; color: var(--muted);
+      display: flex; flex-wrap: wrap; gap: 2px var(--s3); }
+  .enhet-rad-meta > span + span::before { content: '·'; margin-right: var(--s3); opacity: 0.5; }
 
   .felt-hint { font-size: 0.68rem; color: var(--muted); margin-top: 6px; line-height: 1.5; }
 
@@ -213,8 +261,6 @@
             border: 1px solid var(--accent)44; background: var(--accent)11; color: var(--accent); }
   .varsel-feil { border-color: var(--danger)44; background: var(--danger)11; color: var(--danger); }
 
-  .utlaan-card-historikk { opacity: 0.6; }
-  .utlaan-badge.returnert { background: transparent; color: var(--muted); border-color: var(--border); }
 
   /* ── Pakkliste ────────────────────────────────────────────── */
   .pakk-topp { display: flex; justify-content: space-between; align-items: center; gap: 12px; flex-wrap: wrap; margin-bottom: 14px; }
@@ -253,8 +299,8 @@
   .pakk-boks:hover { border-color: var(--accent); color: var(--accent); }
   .pakk-boks.av { background: var(--ok); border-color: var(--ok); color: #08140d; }
 
-  .section-header { padding: 20px 40px 0; display: flex; justify-content: space-between; align-items: center; }
-  .section-title { font-family: 'Syne', sans-serif; font-weight: 700; font-size: 1rem; }
+  .section-header { padding-top: var(--s6); display: flex; justify-content: space-between; align-items: center; gap: var(--s4); flex-wrap: wrap; }
+  .section-title { font-weight: 600; font-size: 1.15rem; letter-spacing: -0.01em; }
 
   #loading-bar { position: fixed; top: 0; left: 0; right: 0; height: 3px; z-index: 2000; overflow: hidden; pointer-events: none; }
   #loading-bar.active::before {
@@ -368,7 +414,7 @@
     .nav-drawer-header {
       display: flex; align-items: center; justify-content: space-between;
       padding: 18px 22px; border-bottom: 1px solid var(--border);
-      font-family: 'Syne', sans-serif; font-weight: 700; font-size: 1rem;
+      font-weight: 600; font-size: 1rem;
     }
     .nav-drawer-header .modal-close { font-size: 1.7rem; width: 48px; height: 48px; }
     .nav-tab-list .nav-tab {
@@ -377,7 +423,8 @@
       font-size: 0.95rem;
     }
     .nav-tab-list .nav-tab:last-child { border-bottom: none; }
-    .table-wrap, .logg-wrap, .utlaan-grid, .section-header { padding: 16px 20px; }
+    .table-wrap, .logg-wrap, .utlaan-grid { padding-block: var(--s4) var(--s5); }
+    .section-header { padding-top: var(--s5); }
     .form-grid { grid-template-columns: 1fr; }
     /* iOS Safari zoomer inn ved fokus på felt med font-size < 16px */
     input[type="text"], input[type="number"], input[type="date"], select, textarea { font-size: 16px; }
@@ -413,27 +460,31 @@
     .pakk-id { min-width: 62px; }
     .pakk-navn { white-space: normal; }
 
-    /* Kortvisning av tabellen i stedet for horisontal scroll */
+    /* Tabellen på mobil: én kompakt rad per vare, ikke et kort med fem
+       etikett/verdi-linjer. Med 36 produkter ble den gamle varianten
+       halvannen skjerm per håndfull varer, og kolonnenavnene gjentok
+       seg på hver eneste rad. */
     .table-wrap { overflow-x: visible; }
     table, thead, tbody, tr, td { display: block; }
     thead { display: none; }
     tbody tr {
-      background: var(--surface); border: 1px solid var(--border); border-radius: 10px;
-      padding: 4px 14px; margin-bottom: 12px;
+      display: grid;
+      grid-template-columns: auto 1fr auto;
+      gap: 2px var(--s2);
+      padding: var(--s3) 0;
+      border-bottom: 1px solid var(--line);
+      background: none; border-radius: 0; margin: 0;
     }
-    td {
-      display: flex; align-items: center; justify-content: space-between; gap: 12px;
-      padding: 10px 0; border-bottom: 1px solid var(--border);
-      text-align: right; white-space: normal !important; max-width: none !important;
-      overflow: visible !important; text-overflow: clip !important;
-    }
-    td:last-child { border-bottom: none; }
-    td::before {
-      content: attr(data-label);
-      font-family: inherit; font-weight: 500; font-size: 0.8rem;
-      color: var(--muted);
-      text-align: left; flex-shrink: 0;
-    }
+    td { padding: 0; border: none; white-space: normal !important; max-width: none !important;
+         overflow: visible !important; text-overflow: clip !important; }
+    td::before { content: none; }
+    /* Merke og modell leses som én tittel, antallet står til høyre,
+       kategori og kommentar som dempet meta under. */
+    td[data-label="Merke"]     { grid-row: 1; grid-column: 1; font-weight: 500; font-size: 0.95rem; }
+    td[data-label="Modell"]    { grid-row: 1; grid-column: 2; font-weight: 500; font-size: 0.95rem; }
+    td[data-label="Ant."]      { grid-row: 1; grid-column: 3; text-align: right; }
+    td[data-label="Kategori"]  { grid-row: 2; grid-column: 1 / 3; font-size: 0.82rem; }
+    td[data-label="Kommentar"] { grid-row: 2; grid-column: 3; font-size: 0.82rem; text-align: right; }
   }
 </style>
 </head>
@@ -471,7 +522,7 @@
 <div id="loading-bar"></div>
 <div class="toast-container" id="toast-container"></div>
 
-<header>
+<header class="baand">
   <button class="header-mobile-toggle" id="nav-mobile-toggle" onclick="toggleMobileNav()">
     <svg width="20" height="20" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2"><line x1="3" y1="6" x2="21" y2="6"/><line x1="3" y1="12" x2="21" y2="12"/><line x1="3" y1="18" x2="21" y2="18"/></svg>
   </button>
@@ -492,7 +543,7 @@
   </div>
 </header>
 
-<div class="nav-tabs" id="nav-tabs">
+<div class="nav-tabs baand" id="nav-tabs">
   <div class="nav-mobile-toggle">
     <span id="nav-current-label">Utstyr</span>
   </div>
@@ -511,7 +562,7 @@
 
 <!-- REGISTER -->
 <div class="view active" id="view-register">
-  <div class="toolbar">
+  <div class="toolbar baand">
     <div class="search-wrap">
       <svg width="15" height="15" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2" color="#fff"><circle cx="11" cy="11" r="8"/><path d="m21 21-4.35-4.35"/></svg>
       <input type="text" id="search" placeholder="Søk etter vare, kategori, merke...">
@@ -524,10 +575,10 @@
       <option value="vare">Sorter: Modell</option>
       <option value="kvantitet">Sorter: Antall</option>
     </select>
-    <button class="btn btn-accent" onclick="openItemModal(null)">+ Legg til</button>
-    <button class="btn btn-ghost" onclick="exportCSV()">Eksport CSV</button>
+    <button class="btn btn-primar" onclick="openItemModal(null)">+ Legg til</button>
+    <button class="btn btn-sekundar" onclick="exportCSV()">Eksport CSV</button>
   </div>
-  <div class="table-wrap">
+  <div class="table-wrap baand">
     <table>
       <thead><tr>
         <th onclick="sortBy('kategori')">Kategori</th>
@@ -544,32 +595,32 @@
 
 <!-- PROSJEKTER -->
 <div class="view" id="view-prosjekt">
-  <div class="section-header">
+  <div class="section-header baand">
     <span class="section-title">Prosjekter</span>
-    <button class="btn btn-accent" onclick="openProsjektModal(null)">+ Nytt prosjekt</button>
+    <button class="btn btn-primar" onclick="openProsjektModal(null)">+ Nytt prosjekt</button>
   </div>
-  <div class="utlaan-grid" id="prosjekt-grid"></div>
+  <div class="utlaan-grid baand" id="prosjekt-grid"></div>
 </div>
 
 <!-- UTLÅN -->
 <div class="view" id="view-utlaan">
-  <div class="section-header">
+  <div class="section-header baand">
     <span class="section-title">Aktive utlån</span>
     <div style="display:flex;gap:10px">
-      <button class="btn btn-ghost" id="btn-vis-returnerte" onclick="toggleReturnerte()">Vis returnerte</button>
-      <button class="btn btn-purple" onclick="openUtlaanModal(null)">+ Registrer utlån</button>
+      <button class="btn btn-sekundar" id="btn-vis-returnerte" onclick="toggleReturnerte()">Vis returnerte</button>
+      <button class="btn btn-primar" onclick="openUtlaanModal(null)">+ Registrer utlån</button>
     </div>
   </div>
-  <div class="utlaan-grid" id="utlaan-grid"></div>
+  <div class="utlaan-grid baand" id="utlaan-grid"></div>
 </div>
 
 <!-- SERVICELOGG -->
 <div class="view" id="view-logg">
-  <div class="section-header">
+  <div class="section-header baand">
     <span class="section-title">Servicelogg</span>
-    <button class="btn btn-ghost" onclick="openLoggModal(null)">+ Ny loggføring</button>
+    <button class="btn btn-primar" onclick="openLoggModal(null)">+ Ny loggføring</button>
   </div>
-  <div class="logg-wrap" id="logg-list"></div>
+  <div class="logg-wrap baand" id="logg-list"></div>
 </div>
 
 <!-- MODAL: UTSTYR -->
@@ -617,13 +668,13 @@
             <div class="form-group form-full"><label>Kommentar</label><input type="text" id="ee-kommentar" placeholder="f.eks. koffert A"></div>
           </div>
           <div style="display:flex;gap:8px;margin-top:8px">
-            <button class="btn btn-accent" style="font-size:0.72rem;padding:8px 14px" onclick="lagreEnhetRedigering()">Lagre</button>
-            <button class="btn btn-ghost"  style="font-size:0.72rem;padding:8px 14px" onclick="avbrytEnhetRedigering()">Avbryt</button>
+            <button class="btn btn-sekundar" style="font-size:0.8rem;padding:8px 14px" onclick="lagreEnhetRedigering()">Lagre</button>
+            <button class="btn btn-stille"  style="font-size:0.72rem;padding:8px 14px" onclick="avbrytEnhetRedigering()">Avbryt</button>
           </div>
         </div>
 
         <!-- Legg til ny enhet -->
-        <button class="btn btn-ghost" id="btn-vis-ny-enhet" onclick="visNyEnhetForm()">+ Legg til enhet</button>
+        <button class="btn btn-sekundar" id="btn-vis-ny-enhet" onclick="visNyEnhetForm()">+ Legg til enhet</button>
         <div id="ny-enhet-form" style="display:none;border:1px solid var(--accent)44;border-radius:8px;padding:14px;background:var(--accent)08">
           <div style="font-size:0.78rem;color:var(--accent);margin-bottom:10px">Legg til enhet</div>
           <div class="form-grid">
@@ -632,8 +683,8 @@
             <div class="form-group form-full"><label>Kommentar (valgfritt)</label><input type="text" id="ne-kommentar" placeholder="f.eks. koffert A"></div>
           </div>
           <div style="display:flex;gap:8px;margin-top:8px">
-            <button class="btn btn-accent" style="font-size:0.72rem;padding:8px 14px" onclick="leggTilEnhet()">Lagre</button>
-            <button class="btn btn-ghost"  style="font-size:0.72rem;padding:8px 14px" onclick="skjulNyEnhetForm()">Avbryt</button>
+            <button class="btn btn-sekundar" style="font-size:0.8rem;padding:8px 14px" onclick="leggTilEnhet()">Lagre</button>
+            <button class="btn btn-stille"  style="font-size:0.72rem;padding:8px 14px" onclick="skjulNyEnhetForm()">Avbryt</button>
           </div>
         </div>
       </div>
@@ -647,7 +698,7 @@
             <select id="nl-enhet"><option value="">— hele modellen —</option></select></div>
           <div class="form-group form-full"><label>Beskrivelse</label><textarea id="nl-desc" rows="2" placeholder="Hva ble gjort?"></textarea></div>
         </div>
-        <button class="btn btn-ghost" style="margin-top:4px" onclick="addLoggEntry()">+ Legg til loggføring</button>
+        <button class="btn btn-sekundar" style="margin-top:4px" onclick="addLoggEntry()">+ Legg til loggføring</button>
       </div>
       <div class="modal-tab-content" id="tab-qr">
         <div class="qr-wrap">
@@ -658,14 +709,14 @@
           <div class="qr-vare" id="qr-vare-name"></div>
           <div class="qr-meta" id="qr-vare-meta"></div>
           <div id="qr-canvas"></div>
-          <div style="margin-top:16px"><button class="btn btn-ghost" onclick="downloadQR()">Last ned QR</button></div>
+          <div style="margin-top:16px"><button class="btn btn-sekundar" onclick="downloadQR()">Last ned QR</button></div>
         </div>
       </div>
     </div>
     <div class="modal-footer">
-      <button class="btn btn-danger" id="btn-item-delete" onclick="deleteItem()" style="display:none">Slett</button>
-      <button class="btn btn-ghost" onclick="closeModal('item-modal-overlay')">Avbryt</button>
-      <button class="btn btn-accent" onclick="saveItem()">Lagre</button>
+      <button class="btn btn-fare" id="btn-item-delete" onclick="deleteItem()" style="display:none">Slett</button>
+      <button class="btn btn-stille" onclick="closeModal('item-modal-overlay')">Avbryt</button>
+      <button class="btn btn-primar" onclick="saveItem()">Lagre</button>
     </div>
   </div>
 </div>
@@ -706,7 +757,7 @@
             <select id="pu-enhet"></select>
             <div class="felt-hint">Ledig vurderes mot prosjektets lagrede datoer.</div></div>
         </div>
-        <button class="btn btn-ghost" style="margin-top:8px" onclick="leggTilProsjektUtstyr()">+ Legg til</button>
+        <button class="btn btn-sekundar" style="margin-top:8px" onclick="leggTilProsjektUtstyr()">+ Legg til</button>
       </div>
 
       <!-- Pakkliste: avkryssing av hva som faktisk er lastet ut og kommet
@@ -721,7 +772,7 @@
         </div>
 
         <div class="pakk-skann">
-          <button class="btn btn-blaa" id="btn-skann" style="font-size:0.72rem;padding:9px 14px" onclick="toggleSkanning()">Skann</button>
+          <button class="btn btn-sekundar" id="btn-skann" style="font-size:0.72rem;padding:9px 14px" onclick="toggleSkanning()">Skann</button>
           <input type="text" id="skann-manuelt" class="skann-felt" placeholder="Asset-ID → kryss ut"
                  autocomplete="off" autocapitalize="characters" spellcheck="false"
                  onkeydown="if (event.key === 'Enter') { event.preventDefault(); skannManuelt(this); }">
@@ -732,13 +783,13 @@
         </div>
 
         <div class="inline-logg pakk-liste" id="pakkliste-innhold"></div>
-        <button class="btn btn-ghost" style="margin-top:12px;font-size:0.72rem;padding:8px 14px" onclick="skrivUtPakkliste()">Skriv ut</button>
+        <button class="btn btn-sekundar" style="margin-top:12px;font-size:0.8rem;padding:8px 14px" onclick="skrivUtPakkliste()">Skriv ut</button>
       </div>
     </div>
     <div class="modal-footer">
-      <button class="btn btn-danger" id="btn-prosjekt-delete" onclick="deleteProsjekt()" style="display:none">Slett</button>
-      <button class="btn btn-ghost" onclick="closeModal('prosjekt-modal-overlay')">Avbryt</button>
-      <button class="btn btn-accent" onclick="saveProsjekt()">Lagre</button>
+      <button class="btn btn-fare" id="btn-prosjekt-delete" onclick="deleteProsjekt()" style="display:none">Slett</button>
+      <button class="btn btn-stille" onclick="closeModal('prosjekt-modal-overlay')">Avbryt</button>
+      <button class="btn btn-primar" onclick="saveProsjekt()">Lagre</button>
     </div>
   </div>
 </div>
@@ -766,9 +817,9 @@
       </div>
     </div>
     <div class="modal-footer">
-      <button class="btn btn-danger" id="btn-utlaan-delete" onclick="deleteUtlaan()" style="display:none">Slett</button>
-      <button class="btn btn-ghost" onclick="closeModal('utlaan-modal-overlay')">Avbryt</button>
-      <button class="btn btn-accent" onclick="saveUtlaan()">Lagre</button>
+      <button class="btn btn-fare" id="btn-utlaan-delete" onclick="deleteUtlaan()" style="display:none">Slett</button>
+      <button class="btn btn-stille" onclick="closeModal('utlaan-modal-overlay')">Avbryt</button>
+      <button class="btn btn-primar" onclick="saveUtlaan()">Lagre</button>
     </div>
   </div>
 </div>
@@ -794,8 +845,8 @@
       </div>
     </div>
     <div class="modal-footer">
-      <button class="btn btn-ghost" onclick="closeModal('logg-modal-overlay')">Avbryt</button>
-      <button class="btn btn-accent" onclick="saveLogg()">Lagre</button>
+      <button class="btn btn-stille" onclick="closeModal('logg-modal-overlay')">Avbryt</button>
+      <button class="btn btn-primar" onclick="saveLogg()">Lagre</button>
     </div>
   </div>
 </div>
